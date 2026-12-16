@@ -330,10 +330,7 @@ public partial class App : System.Windows.Application
                 await _sidebar.ConfirmClearHistoryAsync();
                 return;
             }
-            if (System.Windows.MessageBox.Show(
-                "Delete all saved clipboard history, including pinned items? This cannot be undone.",
-                "Clear clipboard history", MessageBoxButton.YesNo, MessageBoxImage.Warning,
-                MessageBoxResult.No) == MessageBoxResult.Yes)
+            if (Win32.ConfirmClearHistory())
                 await _sidebarVm!.ClearHistoryAsync();
         }
         catch (HistoryCleanupException ex)

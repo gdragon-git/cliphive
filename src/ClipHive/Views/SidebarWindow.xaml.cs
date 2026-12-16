@@ -35,6 +35,10 @@ public partial class SidebarWindow : Window
                 MessageBoxResult.No) != MessageBoxResult.Yes) return;
             await _viewModel.ClearHistoryAsync();
         }
+        catch (HistoryCleanupException ex)
+        {
+            System.Windows.MessageBox.Show(this, ex.Message, "ClipHive", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
         catch (Exception)
         {
             System.Windows.MessageBox.Show(this, "Could not clear clipboard history. Please try again.",

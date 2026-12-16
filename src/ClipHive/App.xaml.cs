@@ -336,6 +336,10 @@ public partial class App : System.Windows.Application
                 MessageBoxResult.No) == MessageBoxResult.Yes)
                 await _sidebarVm!.ClearHistoryAsync();
         }
+        catch (HistoryCleanupException ex)
+        {
+            System.Windows.MessageBox.Show(ex.Message, "ClipHive", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
         catch (Exception)
         {
             System.Windows.MessageBox.Show("Could not clear clipboard history. Please try again.",

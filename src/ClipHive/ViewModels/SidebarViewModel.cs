@@ -119,7 +119,20 @@ public sealed class SidebarViewModel : INotifyPropertyChanged
 
     public async Task ClearHistoryAsync()
     {
-        await _storage.DeleteAllAsync(keepPinned: false);
+        try
+        {
+            await Task.Run(() => _storage.DeleteAllAsync(keepPinned: false));
+        }
+        catch (HistoryCleanupException)
+        {
+            ResetHistory();
+            throw;
+        }
+        ResetHistory();
+    }
+
+    private void ResetHistory()
+    {
         ExpandedItem = null;
         SelectedItem = null;
         Items.Clear();

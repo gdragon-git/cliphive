@@ -57,7 +57,7 @@ Each clipboard item detects its content type and surfaces instant actions:
 
 ## Usage
 
-Clearing history deletes saved records, including pinned items. It leaves the Windows clipboard intact. SQLite database or write-ahead log files may retain encrypted data after deletion. This feature does not guarantee secure erasure.
+Clearing history deletes saved records, including pinned items. It leaves the Windows clipboard intact. Clear history rebuilds the SQLite database and truncates its write-ahead log. If cleanup is blocked, ClipHive warns you to retry. This cannot erase backups, filesystem snapshots or physical remnants on storage devices.
 
 | Action | How |
 |--------|-----|

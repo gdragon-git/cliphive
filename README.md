@@ -57,6 +57,8 @@ Each clipboard item detects its content type and surfaces instant actions:
 
 ## Usage
 
+Clearing history deletes saved records, including pinned items. It leaves the Windows clipboard intact. SQLite database or write-ahead log files may retain encrypted data after deletion. This feature does not guarantee secure erasure.
+
 | Action | How |
 |--------|-----|
 | Open history | `Ctrl + Shift + V` or double-click tray icon |
@@ -64,7 +66,7 @@ Each clipboard item detects its content type and surfaces instant actions:
 | Navigate items | `↑` / `↓` arrow keys |
 | Paste selected | `Enter` |
 | Delete item | `Delete` key or click the `×` button on the item |
-| Clear all history | Click **Clear history** or press `Ctrl + Alt + D`, then confirm. This also deletes pinned items. |
+| Clear all history | Click **Clear history** or press `Ctrl + Alt + D`, then confirm. Change the default shortcut in **Settings → Clear history**. This deletes pinned items too. |
 | Pin / unpin item | Click the 📌 icon on any item |
 | Paste as plain text | `Ctrl + Alt + V` |
 | Close sidebar | `Escape` or click elsewhere |

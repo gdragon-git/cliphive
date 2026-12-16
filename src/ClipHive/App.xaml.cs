@@ -110,18 +110,15 @@ public partial class App : System.Windows.Application
             settings.PlainTextHotkeyModifiers, settings.PlainTextHotkeyVirtualKey);
         _hotkeyService.PlainTextHotkeyPressed += OnPlainTextHotkeyPressed;
         _hotkeyService.ClearHistoryHotkeyPressed += OnClearHistoryHotkeyPressed;
-        if (!_hotkeyService.RegisterClearHistory(_msgWindow.Handle))
-            _trayIcon?.ShowBalloonTip(5000, "ClipHive shortcut unavailable",
-                "Ctrl+Alt+D is already in use. The Clear history button is still available.",
-                System.Windows.Forms.ToolTipIcon.Warning);
+        bool clearOk = RegisterClearShortcut(settings);
 
         // A failed registration (another clipboard tool owns the combo) must be
         // surfaced, or the app looks installed-but-dead; with a hidden tray icon it
         // would be completely unreachable — so keep the tray visible in that case.
-        if (!mainHotkeyOk || !plainHotkeyOk)
+        if (!mainHotkeyOk || !plainHotkeyOk || !clearOk)
         {
             _trayIcon!.Visible = true;
-            NotifyHotkeyFailure(mainHotkeyOk, plainHotkeyOk);
+            NotifyHotkeyFailure(mainHotkeyOk, plainHotkeyOk, clearOk);
         }
         else
         {
@@ -222,17 +219,29 @@ public partial class App : System.Windows.Application
         catch (Exception) { /* registry unavailable — non-critical */ }
     }
 
-    private void NotifyHotkeyFailure(bool mainOk, bool plainOk)
+    private string _clearShortcut = string.Empty;
+
+    private bool RegisterClearShortcut(AppSettings settings)
     {
-        string which = (mainOk, plainOk) switch
-        {
-            (false, false) => "The sidebar and plain-text paste hotkeys are",
-            (false, true)  => "The sidebar hotkey is",
-            _              => "The plain-text paste hotkey is",
-        };
+        uint mods = settings.ClearHistoryHotkeyModifiers;
+        uint key = settings.ClearHistoryHotkeyVirtualKey;
+        _clearShortcut = SettingsViewModel.FormatHotkey(mods, key);
+        bool ok = _hotkeyService!.RegisterClearHistory(_msgWindow!.Handle, mods, key);
+        _clearTooltip = ok ? $"Clear history ({_clearShortcut})" : "Clear history (shortcut unavailable)";
+        if (_sidebar is not null) _sidebar.ClearHistoryButton.ToolTip = _clearTooltip;
+        return ok;
+    }
+
+    private string _clearTooltip = string.Empty;
+
+    private void NotifyHotkeyFailure(bool mainOk, bool plainOk, bool clearOk)
+    {
+        var failed = new List<string>();
+        if (!mainOk) failed.Add("sidebar");
+        if (!plainOk) failed.Add("plain-text paste");
+        if (!clearOk) failed.Add($"Clear history ({_clearShortcut})");
         _trayIcon!.ShowBalloonTip(10_000, "ClipHive hotkey unavailable",
-            $"{which} already in use by another application. " +
-            "Open Settings from the tray icon to choose a different combination.",
+            $"Could not register {string.Join(", ", failed)}. Check your shortcut settings.",
             System.Windows.Forms.ToolTipIcon.Warning);
     }
 
@@ -407,6 +416,7 @@ public partial class App : System.Windows.Application
         _sidebarVm!.IsVisible = true;
         SafeFireAndForget(_sidebarVm.LoadAsync());
 
+        _sidebar.ClearHistoryButton.ToolTip = _clearTooltip;
         _sidebar.Show();
         // Explicitly steal foreground — Show() alone does not move keyboard focus
         // from the previous app because the hotkey fires on a hidden HWND, not on
@@ -432,11 +442,13 @@ public partial class App : System.Windows.Application
         bool mainOk = _hotkeyService!.Register(_msgWindow!.Handle, updated.HotkeyModifiers, updated.HotkeyVirtualKey);
         bool plainOk = _hotkeyService!.RegisterPlainText(_msgWindow!.Handle, updated.PlainTextHotkeyModifiers, updated.PlainTextHotkeyVirtualKey);
 
+        bool clearOk = RegisterClearShortcut(updated);
+
         // Apply tray visibility preference — but never hide the tray icon when a
         // hotkey failed to register, or the app becomes unreachable.
-        _trayIcon!.Visible = !updated.HideFromTray || !mainOk || !plainOk;
-        if (!mainOk || !plainOk)
-            NotifyHotkeyFailure(mainOk, plainOk);
+        _trayIcon!.Visible = !updated.HideFromTray || !mainOk || !plainOk || !clearOk;
+        if (!mainOk || !plainOk || !clearOk)
+            NotifyHotkeyFailure(mainOk, plainOk, clearOk);
 
         // Sync startup registry entry.
         try { StartupHelper.SetStartup(updated.StartWithWindows); }

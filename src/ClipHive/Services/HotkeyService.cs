@@ -25,13 +25,13 @@ public sealed class HotkeyService : IHotkeyService, IDisposable
     public event EventHandler? PlainTextHotkeyPressed;
     public event EventHandler? ClearHistoryHotkeyPressed;
 
-    public bool RegisterClearHistory(IntPtr hwnd)
+    public bool RegisterClearHistory(IntPtr hwnd, uint modifiers, uint virtualKey)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (_clearHistoryHwnd != IntPtr.Zero)
             Win32.UnregisterHotKey(_clearHistoryHwnd, ClearHistoryHotkeyId);
         _clearHistoryHwnd = IntPtr.Zero;
-        bool ok = Win32.RegisterHotKey(hwnd, ClearHistoryHotkeyId, 0x0003, 0x44);
+        bool ok = Win32.RegisterHotKey(hwnd, ClearHistoryHotkeyId, modifiers, virtualKey);
         if (ok) _clearHistoryHwnd = hwnd;
         return ok;
     }
